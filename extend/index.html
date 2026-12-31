@@ -342,6 +342,13 @@ border:1.5px solid var(--line2);border-radius:11px;padding:11px 13px;cursor:poin
 .vwb.sel .vwt{color:var(--blue-d)}
 .vwc{font-size:12.5px;font-weight:800;color:var(--mute)}
 .vwb.sel .vwc{color:var(--blue)}
+.unrb{border:1.5px solid var(--rbd);background:var(--rbg);border-radius:10px;
+padding:10px 11px;margin-top:10px}
+.unrt{font-size:11.5px;font-weight:800;color:var(--red);margin-bottom:7px}
+.unrr{background:#fff;border-radius:8px;padding:8px 9px;margin-bottom:6px}
+.unrn{font-size:12px;font-weight:700;color:var(--txt)}
+.unrw{font-size:11.5px;color:var(--sub);margin-top:3px;line-height:1.5}
+.unrh{font-size:11px;color:var(--mute);font-weight:700;line-height:1.5}
 </style>
 </head>
 <body>
@@ -369,7 +376,7 @@ border:1.5px solid var(--line2);border-radius:11px;padding:11px 13px;cursor:poin
     <div class="pgKey" data-k="0">0</div>
     <div class="pgKey t" data-k="back">←</div>
   </div>
-  <div class="pgv">v2026-08-17c</div>
+  <div class="pgv">v2026-12-31</div>
 </div>
 <script>
 /* ▼ 여기 4자리를 원하는 비밀번호로 바꾸세요 ▼ */
@@ -416,7 +423,7 @@ var PIN_CODE = "1440";
 <div class="msk" id="msk"><div class="sh" id="sheet"></div></div>
 <div class="tst" id="tst"></div>
 <div class="lg"><span style="display:flex;align-items:baseline;gap:7px;min-width:0">
-<span class="t2" id="lgt">기록 0건</span><span class="vrb">v2026-08-17c</span></span><div style="display:flex;gap:7px"><button class="b" onclick="pullSheet()">새로고침</button><button class="b p" onclick="openCfg()">시트 연결</button></div></div>
+<span class="t2" id="lgt">기록 0건</span><span class="vrb">v2026-12-31</span></span><div style="display:flex;gap:7px"><button class="b" onclick="pullSheet()">새로고침</button><button class="b p" onclick="openCfg()">시트 연결</button></div></div>
 
 <script>
 const CFGK='nm_cfg_v1';
@@ -450,7 +457,7 @@ function closeCfg(){close2()}
 <script>
 const CACHE='nm_cache_v1',QUEUE='nm_queue_v1';
 const COLS=['구분','날짜','입금자명','금액','입금시간','등록번호','상호명','만료일','지역','업종','비고','디비갯수'];
-let ROWS=[],BIZ=[],EDGES=[],AGENTS=[],byId={},TAB=1,CUR=null,CURP='',FORM=null,SYNC='';
+let ROWS=[],BIZ=[],EDGES=[],AGENTS=[],UNREF=[],byId={},TAB=1,CUR=null,CURP='',FORM=null,SYNC='';
 const REG=['강남','비강남','경기','인천','대전','강원도','제주도','전라도','경상도','충청도','전체'];
 const BZ=['오피','안마','건마','풀싸롱','키스방','립카페','휴게텔','핸플/패티쉬'];
 const AGDEF=[{id:'A1',nm:'kukitv00',alias:'쿠쿠티비',pat:/kukitv|쿠쿠티비/i,fx:1},
@@ -519,14 +526,19 @@ function buildFromRows(rows){
   const byN={},byL4={};
   biz.forEach(b=>{b.nms.forEach(n=>{const k=n.replace(/\s/g,'');(byN[k]=byN[k]||[]).push(b.id)});
     b.ph.forEach(p=>{const k=p.slice(-4);(byL4[k]=byL4[k]||[]).push(b.id)})});
-  const edges=[],seen={};
+  const edges=[],seen={},unref=[];
   biz.forEach(b=>b.ev.forEach(e=>{
     if(!e.ref)return;
     const k=e.ref.replace(/\s/g,'');let c=byN[k];
+    let exact=!!c;
     if(!c){c=[];Object.keys(byN).forEach(kk=>{
-      if(k.length>2&&(kk.indexOf(k)>=0||k.indexOf(kk)>=0))c=c.concat(byN[kk])})}
-    const u={};(c||[]).forEach(x=>u[x]=1);const ks=Object.keys(u);
-    if(ks.length!==1)return;
+      if(k.length>=2&&(kk.indexOf(k)>=0||k.indexOf(kk)>=0))c=c.concat(byN[kk])})}
+    const u={};(c||[]).forEach(x=>u[x]=1);let ks=Object.keys(u);
+    ks=ks.filter(x=>+x!==b.id);
+    if(ks.length!==1){
+      unref.push({b:b.id,raw:e.ref,d:e.d,n:ks.length,
+        cand:ks.slice(0,6).map(x=>+x),exact:exact});
+      return;}
     const src=+ks[0];if(src===b.id)return;
     const key=src+'>'+b.id;if(seen[key])return;seen[key]=1;
     edges.push({f:src,t:b.id,d:e.d,bn:e.bn,raw:e.ref});
@@ -543,11 +555,11 @@ function buildFromRows(rows){
     rel.sort((x,y)=>(y.intro-x.intro)||(x.d||'').localeCompare(y.d||''));
     return{id:a.id,nm:a.nm,alias:a.alias,fx:1,rel:rel,n:rel.length,ni:rel.filter(r=>r.intro).length};
   });
-  return{biz:biz,edges:edges,agents:agents};
+  return{biz:biz,edges:edges,agents:agents,unref:unref};
 }
 function rebuild(){
   const o=buildFromRows(ROWS);
-  BIZ=o.biz;EDGES=o.edges;AGENTS=o.agents;byId={};
+  BIZ=o.biz;EDGES=o.edges;AGENTS=o.agents;UNREF=o.unref||[];byId={};
   BIZ.forEach(b=>byId[b.id]=b);
   try{(JSON.parse(localStorage.getItem('nm_agents')||'[]')).forEach(a=>{
     if(!AGENTS.some(x=>x.nm===a.nm))AGENTS.push({id:a.id,nm:a.nm,alias:'',fx:0,rel:[],n:0,ni:0})})}catch(e){}
@@ -1049,6 +1061,7 @@ function draw(){
   const ev=[...b.ev].sort((x,y)=>(y.d||'').localeCompare(x.d||''));
   const r=b.exp?dd(TD(),b.exp):null;
   const inn=EDGES.filter(e=>e.t===b.id),out=EDGES.filter(e=>e.f===b.id);
+  const unr=(UNREF||[]).filter(x=>x.b===b.id);
   const ags=AGENTS.filter(a=>a.rel.some(x=>x.b===b.id));
   document.getElementById('sheet').innerHTML=`
 <div class="shd"><div><div class="n2">${esc(b.nm)||'(상호없음)'}</div>
@@ -1155,6 +1168,13 @@ ${ags.map(a=>`<div class="ri" onclick="openAgent('${a.id}')">
 ${inn.map(e=>{const s=byId[e.f];return`<div class="ri" onclick="go(${e.f})">
 <div><div class="rn">${esc(s?s.nm:'?')}</div><div class="rp">${fp(s?s.cur:'')} · 만료 ${expH(s?s.exp:'')}</div></div>
 <div style="font-size:11px;color:var(--blue);font-weight:700">이동 →</div></div>`}).join('')}`:''}
+${unr.length?`<div class="unrb"><div class="unrt">연결되지 않은 소개 ${unr.length}건</div>
+${unr.map(x=>`<div class="unrr">
+<div class="unrn">비고의 "<b>${esc(x.raw)}</b>"${x.d?` · ${fk(x.d)}`:''}</div>
+<div class="unrw">${x.n===0?'그 이름의 업체를 못 찾았습니다. 상호가 정확히 같아야 연결됩니다.'
+  :`같은 이름이 ${x.n}곳이라 어느 곳인지 정할 수 없습니다 — ${x.cand.map(i=>esc((byId[i]||{}).nm||'')+'('+((byId[i]||{}).cur||'').slice(-4)+')').join(', ')}`}</div>
+</div>`).join('')}
+<div class="unrh">소개자 칸에서 고를 때 목록에 뜬 업체를 눌러 선택하시고, 그래도 안 되면 그 업체의 상호를 확인해 주세요.</div></div>`:''}
 ${out.length?`<div class="rhd"><span class="rpill">소개해준 곳</span><span class="rline"></span></div>
 ${out.map(e=>{const t=byId[e.t];return`<div class="ri" onclick="go(${e.t})">
 <div><div class="rn">${esc(t?t.nm:'?')}</div><div class="rp">${fp(t?t.cur:'')} · 만료 ${expH(t?t.exp:'')}</div></div>
