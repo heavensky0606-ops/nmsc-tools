@@ -376,7 +376,7 @@ padding:10px 11px;margin-top:10px}
     <div class="pgKey" data-k="0">0</div>
     <div class="pgKey t" data-k="back">←</div>
   </div>
-  <div class="pgv">v2026-12-31</div>
+  <div class="pgv">v2026-12-31b</div>
 </div>
 <script>
 /* ▼ 여기 4자리를 원하는 비밀번호로 바꾸세요 ▼ */
@@ -423,7 +423,7 @@ var PIN_CODE = "1440";
 <div class="msk" id="msk"><div class="sh" id="sheet"></div></div>
 <div class="tst" id="tst"></div>
 <div class="lg"><span style="display:flex;align-items:baseline;gap:7px;min-width:0">
-<span class="t2" id="lgt">기록 0건</span><span class="vrb">v2026-12-31</span></span><div style="display:flex;gap:7px"><button class="b" onclick="pullSheet()">새로고침</button><button class="b p" onclick="openCfg()">시트 연결</button></div></div>
+<span class="t2" id="lgt">기록 0건</span><span class="vrb">v2026-12-31b</span></span><div style="display:flex;gap:7px"><button class="b" onclick="pullSheet()">새로고침</button><button class="b p" onclick="openCfg()">시트 연결</button></div></div>
 
 <script>
 const CFGK='nm_cfg_v1';
@@ -469,8 +469,10 @@ function kd(s){const m=String(s||'').match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);
 const STOP=['먼저','다시','오늘','어제','내일','신규','업소','업체','같은','남은','제휴','기간','이관',
  '추가','서비스','연장','복귀','입금','광고','번호','상호','전화','문자','알림','텔레','조회수','디비'];
 function pref(m){
-  const o={ref:'',bn:''};
+  const o={ref:'',bn:'',rp:''};
   if(m.indexOf('소개')<0)return o;
+  const rpm=m.match(/(01[016789][-\s]?\d{3,4}[-\s]?\d{4})\s*(?:에서|이|가|께서)?\s*소개/);
+  if(rpm)o.rp=rpm[1].replace(/\D/g,'');
   let x=m.match(/소개\s*서비스\s*(\d+)\s*일/)||m.match(/소개[^\/]{0,8}?(\d+)\s*일\s*(?:서비스|추가)/);
   if(x)o.bn=x[1];
   const ps=[/([가-힣A-Za-z0-9][가-힣A-Za-z0-9\s]{1,18}?)\s*에서\s*소개/,
@@ -519,15 +521,20 @@ function buildFromRows(rows){
     const b={id:++id,ph:ph,cur:ph[ph.length-1]||'',nms:nms,nm:nms[nms.length-1]||'',
       exp:exp,rg:rg,bz:bz,db:db,
       ev:g.map(r=>{const pr=pref(r.m);
-        return{g:r.g,d:r.d,a:r.a,e:r.e,n:r.n,p:r.p,m:r.m,ref:pr.ref,bn:pr.bn,sr:r.sr,db:r.db}})};
+        return{g:r.g,d:r.d,a:r.a,e:r.e,n:r.n,p:r.p,m:r.m,ref:pr.ref,bn:pr.bn,rp:pr.rp,sr:r.sr,db:r.db}})};
     b.lnk=LINKS.filter(x=>find(x.p+((CUTS[x.p]&&x.d>=CUTS[x.p])?'#2':''))===k||find(x.o)===k);
     biz.push(b);ph.forEach(p=>ids[p]=b.id);
   });
-  const byN={},byL4={};
+  const byN={},byL4={},byP={};
   biz.forEach(b=>{b.nms.forEach(n=>{const k=n.replace(/\s/g,'');(byN[k]=byN[k]||[]).push(b.id)});
-    b.ph.forEach(p=>{const k=p.slice(-4);(byL4[k]=byL4[k]||[]).push(b.id)})});
+    b.ph.forEach(p=>{const k=p.slice(-4);(byL4[k]=byL4[k]||[]).push(b.id);byP[p]=b.id})});
   const edges=[],seen={},unref=[];
   biz.forEach(b=>b.ev.forEach(e=>{
+    if(!e.ref&&!e.rp)return;
+    if(e.rp&&byP[e.rp]!==undefined&&byP[e.rp]!==b.id){
+      const s0=byP[e.rp],k0=s0+'>'+b.id;
+      if(!seen[k0]){seen[k0]=1;edges.push({f:s0,t:b.id,d:e.d,bn:e.bn,raw:e.ref||fp(e.rp)})}
+      return;}
     if(!e.ref)return;
     const k=e.ref.replace(/\s/g,'');let c=byN[k];
     let exact=!!c;
@@ -692,7 +699,7 @@ function sug(inId,outId){
   if(q.length>=3&&q.length<=4)bs=BIZ.filter(b=>b.ph.some(p=>p.slice(-4).startsWith(q)));
   else if(!/^\d+$/.test(v))bs=BIZ.filter(b=>b.nms.some(n=>n.replace(/\s/g,'').includes(v.replace(/\s/g,''))));
   else if(q.length>4)bs=BIZ.filter(b=>b.ph.some(p=>p.includes(q)));
-  bs.slice(0,15).forEach(b=>L.push({t:'bz',id:b.id,nm:b.nm,exp:b.exp,
+  bs.slice(0,15).forEach(b=>L.push({t:'bz',id:b.id,nm:b.nm,exp:b.exp,cur:b.cur,
     sub:`${fp(b.cur)}${b.rg?' · '+b.rg:''}${b.bz?' · '+b.bz:''}`}));
   o.innerHTML=L.length?`<div class="sug">${L.map((x,i)=>`<div class="si" onclick="pickRef('${inId}','${outId}',${i})">
     <div><div class="rn">${esc(x.nm)}${x.t==='ag'?' <span class="bd bl">소개자</span>':''}</div>
@@ -1267,13 +1274,14 @@ function saveAll(){
   const b=byId[CUR]; if(!b)return;
   const days=(PDS.id===CUR)?PDS.days:null;
   const rf=(SREF&&SREF.id===CUR)?SREF.nm:'';
+  const rfp=(SREF&&SREF.id===CUR)?(SREF.ph||''):'';
   const m=((document.getElementById('memo')||{}).value||'').trim();
   const raw=(((document.getElementById('dbin')||{}).value)||'').trim();
   let dbV=null;
   if(raw!==''){ dbV=dbNum(raw); if(dbV===null)return toast('DB 수량은 숫자만 입력하세요'); }
   const vw=(PDS.id===CUR&&PDS.vw);
   if(days===null&&!rf&&dbV===null&&!m&&!vw)return toast('선택하거나 입력한 내용이 없습니다');
-  const parts=[]; if(rf)parts.push(`${rf} 에서 소개`); if(m)parts.push(m);
+  const parts=[]; if(rf)parts.push(`${rf}${rfp?' '+fp(rfp):''} 에서 소개`); if(m)parts.push(m);
   const memo=parts.join(' / ');
   let rec=null;
   if(days!==null) rec={bid:b.id,g:curExtG(),d:TD(),a:AMT[days],e:nx(b.exp,days),n:b.nm,p:b.cur,m:memo};
@@ -1406,7 +1414,7 @@ function addRef(){
   if(!PICK)return toast('목록에서 소개자를 선택하세요');
   if(PICK.t==='bz'&&PICK.id===b.id)return toast('자기 자신은 선택할 수 없습니다');
   const isAg=PICK.t==='ag';
-  SREF={id:b.id,nm:PICK.nm};
+  SREF={id:b.id,nm:PICK.nm,ph:(PICK.t==='bz'?(PICK.cur||''):'')};
   PICK=null;draw();
   toast((isAg?'외부 소개자':'소개자')+' 선택됨 — 아래 [정보 저장]을 누르세요');
 }
@@ -1469,9 +1477,9 @@ function saveNew(){
     amt=rawA?(+rawA).toLocaleString('ko-KR'):'';}
   else{e=addD(bd,NP);amt=AMT[NP]}
   const id=0;
-  let rf='';
-  if(PICK)rf=PICK.nm;
-  const m=[g('nmm'),rf?`${rf} 에서 소개`:''].filter(Boolean).join(' / ');
+  let rf='',rfp='';
+  if(PICK){rf=PICK.nm;if(PICK.t==='bz')rfp=PICK.cur||''}
+  const m=[g('nmm'),rf?`${rf}${rfp?' '+fp(rfp):''} 에서 소개`:''].filter(Boolean).join(' / ');
   const rec={bid:id,g:'신규',d:bd,a:amt,e:e,n:nm,p:p,m:m,nb:{rg:NR,bz:NB,db:g('ndb')}};
   CURP=p;pl(rec);
   const nb2=BIZ.find(x=>x.ph.indexOf(p)>=0);
