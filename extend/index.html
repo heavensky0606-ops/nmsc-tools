@@ -376,7 +376,7 @@ padding:10px 11px;margin-top:10px}
     <div class="pgKey" data-k="0">0</div>
     <div class="pgKey t" data-k="back">←</div>
   </div>
-  <div class="pgv">v2026-12-31b</div>
+  <div class="pgv">v2026-12-31c</div>
 </div>
 <script>
 /* ▼ 여기 4자리를 원하는 비밀번호로 바꾸세요 ▼ */
@@ -423,7 +423,7 @@ var PIN_CODE = "1440";
 <div class="msk" id="msk"><div class="sh" id="sheet"></div></div>
 <div class="tst" id="tst"></div>
 <div class="lg"><span style="display:flex;align-items:baseline;gap:7px;min-width:0">
-<span class="t2" id="lgt">기록 0건</span><span class="vrb">v2026-12-31b</span></span><div style="display:flex;gap:7px"><button class="b" onclick="pullSheet()">새로고침</button><button class="b p" onclick="openCfg()">시트 연결</button></div></div>
+<span class="t2" id="lgt">기록 0건</span><span class="vrb">v2026-12-31c</span></span><div style="display:flex;gap:7px"><button class="b" onclick="pullSheet()">새로고침</button><button class="b p" onclick="openCfg()">시트 연결</button></div></div>
 
 <script>
 const CFGK='nm_cfg_v1';
@@ -711,6 +711,8 @@ function sug(inId,outId){
 function pickRef(inId,outId,i){
   const x=(window._SUG||[])[i];if(!x)return;
   PICK=x;document.getElementById(inId).value=x.nm;
+  if(inId==='rin'&&CUR&&byId[CUR]&&!(x.t==='bz'&&x.id===CUR)){
+    SREF={id:CUR,nm:x.nm,ph:(x.t==='bz'?(x.cur||''):'')};setTimeout(draw,0);return;}
   document.getElementById(outId).innerHTML=`<div class="sugp">선택됨 · <b>${esc(x.nm)}</b> ${x.t==='ag'?'(외부 소개자)':'(업체)'}
    <span style="float:right;color:var(--sub);cursor:pointer" onclick="clrPick('${inId}','${outId}')">해제</span></div>`;
 }
@@ -1191,7 +1193,7 @@ ${out.map(e=>{const t=byId[e.t];return`<div class="ri" onclick="go(${e.t})">
 <div style="display:flex;gap:7px;margin-top:9px">
 <input class="fi" id="rin" placeholder="번호 뒷자리 · 상호명 · 소개자 이름" style="font-size:13px;padding:9px"
  autocomplete="off" oninput="sug('rin','rsug')">
-<button class="b p" style="padding:0 14px;font-size:13px" onclick="addRef()">선택</button></div>
+<button class="b p" style="padding:0 14px;font-size:13px" onclick="addRef()">적용</button></div>
 <div id="rsug"></div>
 ${(SREF&&SREF.id===CUR)?`<div class="rchip">소개자 ${esc(SREF.nm)} <b onclick="SREF=null;draw()">✕</b></div>`:''}</div>
 ${(()=>{const d=(PDS.id===CUR)?PDS.days:null;const rf=(SREF&&SREF.id===CUR)?SREF.nm:'';
@@ -1273,6 +1275,8 @@ function vwAmt(){return VWA[vwDays()]}
 function saveAll(){
   const b=byId[CUR]; if(!b)return;
   const days=(PDS.id===CUR)?PDS.days:null;
+  if(!(SREF&&SREF.id===CUR)&&PICK&&!(PICK.t==='bz'&&PICK.id===CUR))
+    SREF={id:CUR,nm:PICK.nm,ph:(PICK.t==='bz'?(PICK.cur||''):'')};
   const rf=(SREF&&SREF.id===CUR)?SREF.nm:'';
   const rfp=(SREF&&SREF.id===CUR)?(SREF.ph||''):'';
   const m=((document.getElementById('memo')||{}).value||'').trim();
